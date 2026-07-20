@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.2.1] - 2026-07-20
+
+### Fixed
+- FTS5 search no longer errors on raw punctuation in queries (issue #1). Voice/ASR
+  transcripts are full of commas, quotes, ?!, ellipses, dashes and colons; feeding
+  them to FTS5 raw raised `fts5: syntax error`. Queries are now tokenized into
+  alphanumeric terms, each quoted as an FTS5 phrase, so no input can produce a
+  syntax error.
+- Long queries no longer truncate mid-token into invalid FTS5 syntax (issue #2).
+  The 30-term cap now falls on a term boundary, and 30+ word run-on queries (typical
+  of elderly speech) retrieve correctly.
+- Bare FTS5 operator words in a query (AND/OR/NOT/NEAR) are treated as literal search
+  terms instead of operators.
+
+### Changed
+- Query terms are OR-joined for recall; BM25 still ranks the best match first. Existing
+  single-term search behavior is unchanged.
+
+### Tests
+- 4 new regression tests over adversarial/elderly-ASR-shaped queries (fts_robustness_test.go).
+
+
 ## [0.2.0] - 2026-04-08
 
 ### Added

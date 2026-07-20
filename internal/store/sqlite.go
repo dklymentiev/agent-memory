@@ -11,6 +11,7 @@ import (
 	"os"
 	"strings"
 	"time"
+	"unicode"
 
 	embedpkg "github.com/dklymentiev/agent-memory/internal/embed"
 
@@ -792,19 +793,50 @@ func scanDocumentRows(rows *sql.Rows) (*Document, error) {
 	return scanDocument(rows)
 }
 
-// sanitizeFTS cleans user input for safe use in FTS5 MATCH queries.
+// maxFTSTerms caps how many query terms reach FTS5. Long elderly-ASR run-ons
+// (issue #2) are trimmed at a TERM boundary, never mid-token, so a cut can
+// never leave a dangling operator.
+const maxFTSTerms = 30
+
+// sanitizeFTS turns arbitrary user/ASR text into a syntactically bulletproof
+// FTS5 MATCH expression. Real voice transcripts are full of punctuation and
+// stray operator-words ("Что такое, глюкофаз?!", "AND"); feeding those to FTS5
+// raw raised syntax errors (issue #1). We tokenize into alphanumeric terms,
+// wrap each in a double-quoted phrase (so punctuation is literal and a bareword
+// can never be read as an FTS5 operator), and OR them together for recall --
+// BM25 still ranks the best match on top. Returns "" when the text has no
+// searchable term (the caller treats "" as "no results").
 func sanitizeFTS(s string) string {
-	replacer := strings.NewReplacer(
-		"\"", "", "'", "", "(", "", ")", "",
-		"[", "", "]", "", "{", "", "}", "",
-		"*", "", ":", " ", "/", " ", "\\", " ",
-		"\n", " ", "\r", " ", "\t", " ",
-		"^", "", "~", "", "@", "",
-	)
-	result := replacer.Replace(s)
-	parts := strings.Fields(result)
-	if len(parts) > 30 {
-		parts = parts[:30]
+	terms := make([]string, 0, maxFTSTerms)
+	var b strings.Builder
+	flush := func() {
+		if b.Len() > 0 {
+			terms = append(terms, b.String())
+			b.Reset()
+		}
 	}
-	return strings.Join(parts, " ")
+	for _, r := range s {
+		if unicode.IsLetter(r) || unicode.IsNumber(r) {
+			b.WriteRune(r)
+		} else {
+			flush()
+			if len(terms) >= maxFTSTerms {
+				break
+			}
+		}
+	}
+	flush()
+	if len(terms) > maxFTSTerms {
+		terms = terms[:maxFTSTerms]
+	}
+	if len(terms) == 0 {
+		return ""
+	}
+	// Quote each term as an FTS5 phrase. Terms are alphanumeric only, so there
+	// is nothing to escape, but double any quote defensively for future-proofing.
+	quoted := make([]string, len(terms))
+	for i, t := range terms {
+		quoted[i] = `"` + strings.ReplaceAll(t, `"`, `""`) + `"`
+	}
+	return strings.Join(quoted, " OR ")
 }

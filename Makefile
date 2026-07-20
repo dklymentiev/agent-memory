@@ -1,4 +1,4 @@
-VERSION ?= 0.2.0
+VERSION ?= 0.2.1
 BINARY = agent-memory
 LDFLAGS = -s -w -X github.com/dklymentiev/agent-memory/cmd.Version=$(VERSION)
 

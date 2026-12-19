@@ -14,6 +14,9 @@
 - Semantic search did not see memories of 800 characters or less, because only longer texts
   were embedded. Now every memory is. Run `agent-memory embeddings run` once to add the
   memories you already have.
+- Local embeddings did not start on macOS: a debug file from the ONNX Runtime archive replaced
+  the library. If you enabled them on a Mac before, delete `~/.agent-memory/lib` and run
+  `agent-memory embeddings enable --local` again.
 - An updated memory was searched by its old text. Its embeddings are now replaced.
 - `embeddings run` stopped after 100 chunks. It now processes all of them.
 - The docs now say that building from source needs a C compiler. Without one the build fails,

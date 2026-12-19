@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"path"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -222,7 +223,9 @@ func extractTgzLib(tgzPath, destDir string) error {
 		}
 
 		base := filepath.Base(hdr.Name)
-		if !strings.HasPrefix(base, libPrefix) {
+		// Only files directly in lib/: the macOS archive also has a .dSYM folder with a
+		// debug file of the same name, which must not replace the library.
+		if !strings.HasPrefix(base, libPrefix) || path.Base(path.Dir(hdr.Name)) != "lib" {
 			continue
 		}
 

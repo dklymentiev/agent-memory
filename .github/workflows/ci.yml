@@ -12,17 +12,15 @@ permissions:
 jobs:
   test:
     strategy:
+      fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
         with:
-          go-version: '1.23'
-
-      - name: Build
-        run: go build -ldflags "-s -w" ./...
+          go-version-file: go.mod
 
       - name: Vet
         run: go vet ./...
@@ -30,43 +28,22 @@ jobs:
       - name: Test
         run: go test ./internal/... -count=1 -race -timeout 120s
 
+      - name: Build and run
+        shell: bash
+        run: |
+          go build -o dist/agent-memory.exe .
+          bash scripts/smoke.sh dist/agent-memory.exe
+
   coverage:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
         with:
-          go-version: '1.23'
+          go-version-file: go.mod
 
       - name: Test with coverage
         run: go test ./internal/... -count=1 -coverprofile=coverage.out -covermode=atomic
 
       - name: Print coverage summary
         run: go tool cover -func=coverage.out
-
-  cross-compile:
-    runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        include:
-          - goos: linux
-            goarch: amd64
-          - goos: linux
-            goarch: arm64
-          - goos: darwin
-            goarch: amd64
-          - goos: darwin
-            goarch: arm64
-          - goos: windows
-            goarch: amd64
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with:
-          go-version: '1.23'
-
-      - name: Cross-compile ${{ matrix.goos }}/${{ matrix.goarch }}
-        env:
-          GOOS: ${{ matrix.goos }}
-          GOARCH: ${{ matrix.goarch }}
-        run: go build -ldflags "-s -w" -o /dev/null .

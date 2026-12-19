@@ -13,11 +13,11 @@ auto-capture hooks, and an MCP server, all in a single binary backed by one SQLi
 ### Install
 
 ```bash
-# Option A: Install with Go (requires Go 1.21+; auto-downloads Go 1.25 toolchain)
-go install github.com/dklymentiev/agent-memory@latest
+# Option A: Download the program for your system from GitHub Releases
+# https://github.com/dklymentiev/agent-memory/releases/latest
 
-# Option B: Download from GitHub Releases
-# https://github.com/dklymentiev/agent-memory/releases
+# Option B: Install with Go (requires Go 1.25 and a C compiler; Go 1.21+ downloads 1.25 by itself)
+go install github.com/dklymentiev/agent-memory@latest
 
 # Option C: Build from source
 git clone https://github.com/dklymentiev/agent-memory.git
@@ -511,7 +511,7 @@ agent-memory embeddings disable
 
 ### How it works
 
-1. Documents >800 chars are automatically split into overlapping chunks (target: 800 chars, overlap: 150 chars).
+1. Every document is stored as chunks: up to 800 chars as one chunk, longer ones split into overlapping chunks (target: 800 chars, overlap: 150 chars).
 2. Each chunk is embedded via the OpenAI `text-embedding-3-small` model (1536 dimensions).
 3. Embeddings are stored as raw little-endian float32 bytes in the `chunks` table.
 4. Search computes cosine similarity between the query embedding and all chunk embeddings.
@@ -534,7 +534,8 @@ agent-memory search "auth" --semantic   # semantic only
 ### Embedding on add
 
 When embeddings are enabled, new documents are automatically chunked and embedded
-at add time. This applies to both CLI `add` and the `memory_add` MCP tool.
+at add time. This applies to both CLI `add` and the `memory_add` MCP tool. Memories saved
+by hooks are embedded the next time you run `agent-memory embeddings run`.
 
 ### Costs
 

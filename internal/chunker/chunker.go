@@ -1,5 +1,4 @@
 // Package chunker implements markdown-aware document chunking for embedding.
-// Ported from Knowster's Python chunker.
 package chunker
 
 import (

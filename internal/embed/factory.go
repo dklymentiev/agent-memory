@@ -99,6 +99,10 @@ func ortReleaseURL() (string, string, error) {
 			name := "onnxruntime-linux-x64-" + ortVersion + ".tgz"
 			return base + name, name, nil
 		}
+		if runtime.GOARCH == "arm64" {
+			name := "onnxruntime-linux-aarch64-" + ortVersion + ".tgz"
+			return base + name, name, nil
+		}
 		return "", "", fmt.Errorf("unsupported Linux arch: %s", runtime.GOARCH)
 
 	case "darwin":

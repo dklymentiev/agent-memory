@@ -71,14 +71,13 @@ func runUpdate(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	// Re-chunk if content was updated and is long enough
-	if newContent != "" && len(newContent) > 800 {
+	// Replace the chunks, or semantic search keeps matching the old text
+	if newContent != "" {
 		chunks := chunker.Chunk(newContent, chunker.DefaultTargetSize, chunker.DefaultOverlap, chunker.DefaultMinSize)
-		if len(chunks) > 1 {
-			if err := s.AddChunks(doc.ID, chunks); err != nil {
-				fmt.Fprintf(os.Stderr, "agent-memory: add chunks: %v\n", err)
-			}
+		if err := s.AddChunks(doc.ID, chunks); err != nil {
+			fmt.Fprintf(os.Stderr, "agent-memory: add chunks: %v\n", err)
 		}
+		embedChunksForDoc(s, doc.ID)
 	}
 
 	fmt.Println("updated")

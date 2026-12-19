@@ -1,4 +1,5 @@
-agent-memory
+/agent-memory
+*.exe
 *.db
 *.mem
 *.test

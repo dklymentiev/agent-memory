@@ -8,6 +8,8 @@
 
 AI agents forget everything between sessions. You repeat context, re-explain decisions, re-describe architecture. **agent-memory** fixes this -- it gives your agent a persistent, searchable memory backed by a single SQLite file.
 
+Download the program for Linux, macOS or Windows from the [latest release](https://github.com/dklymentiev/agent-memory/releases/latest), or install it with Go 1.25 and a C compiler:
+
 ```bash
 go install github.com/dklymentiev/agent-memory@latest
 ```
@@ -147,7 +149,7 @@ Hooks scrub sensitive data (passwords, API keys, tokens, JWTs, private keys) and
 
 | | agent-memory | mem0 | Zep | ChromaDB |
 |---|---|---|---|---|
-| Setup | `go install`, done | Python + API key | Docker + Postgres | Python + server |
+| Setup | One download | Python + API key | Docker + Postgres | Python + server |
 | Dependencies | None (single binary) | Python, OpenAI | Docker, Postgres, Redis | Python, multiple |
 | Storage | Single SQLite file | Cloud or self-hosted | Postgres | Persistent dir |
 | MCP support | Built-in (14 tools) | No | No | No |
@@ -200,7 +202,7 @@ make test       # runs tests
 make install    # copies to /usr/local/bin
 ```
 
-Requires Go 1.21+ (automatically downloads Go 1.25 toolchain).
+Building needs Go 1.25 (Go 1.21+ downloads it by itself) and a C compiler (gcc or clang; on Windows, MinGW-w64), because local embeddings use the ONNX Runtime C API.
 
 ## License
 

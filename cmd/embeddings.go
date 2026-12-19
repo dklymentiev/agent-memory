@@ -5,6 +5,7 @@ import (
 	"os"
 
 	"github.com/spf13/cobra"
+	"github.com/dklymentiev/agent-memory/internal/chunker"
 	"github.com/dklymentiev/agent-memory/internal/embed"
 )
 
@@ -183,6 +184,17 @@ func runEmbeddingsRun(cmd *cobra.Command, args []string) error {
 	}
 	defer s.Close()
 
+	// Documents saved by hooks, or by versions before 0.2.2 when short, have no chunks yet.
+	docs, err := s.GetUnchunkedDocuments()
+	if err != nil {
+		return fmt.Errorf("get unchunked documents: %w", err)
+	}
+	for _, d := range docs {
+		if err := s.AddChunks(d.ID, chunker.Chunk(d.Content, chunker.DefaultTargetSize, chunker.DefaultOverlap, chunker.DefaultMinSize)); err != nil {
+			return fmt.Errorf("chunk document %s: %w", d.ID, err)
+		}
+	}
+
 	var chunks []chunkForEmbed
 
 	if embedRunAll {
@@ -194,7 +206,7 @@ func runEmbeddingsRun(cmd *cobra.Command, args []string) error {
 			chunks = append(chunks, chunkForEmbed{id: r.ID, text: r.ChunkText})
 		}
 	} else {
-		records, err := s.GetUnembeddedChunks(0)
+		records, err := s.GetUnembeddedChunks(100000)
 		if err != nil {
 			return fmt.Errorf("get unembedded chunks: %w", err)
 		}

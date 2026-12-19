@@ -9,7 +9,7 @@ Thank you for your interest in agent-memory! This guide covers how to set up a d
 git clone https://github.com/dklymentiev/agent-memory.git
 cd agent-memory
 
-# Build (requires Go 1.21+; automatically downloads Go 1.25 toolchain)
+# Build (requires Go 1.25 and a C compiler; Go 1.21+ downloads the 1.25 toolchain by itself)
 make build
 
 # Run tests

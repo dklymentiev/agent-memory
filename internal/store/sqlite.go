@@ -523,6 +523,25 @@ func (s *SQLiteStore) GetUnembeddedChunksByDoc(docID string, limit int) ([]Chunk
 	return chunks, rows.Err()
 }
 
+// GetUnchunkedDocuments returns the ID and content of documents that have no chunks.
+func (s *SQLiteStore) GetUnchunkedDocuments() ([]Document, error) {
+	rows, err := s.db.Query("SELECT id, content FROM documents WHERE id NOT IN (SELECT doc_id FROM chunks)")
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var docs []Document
+	for rows.Next() {
+		var d Document
+		if err := rows.Scan(&d.ID, &d.Content); err != nil {
+			return nil, err
+		}
+		docs = append(docs, d)
+	}
+	return docs, rows.Err()
+}
+
 // ChunkStats returns total chunk count and count of chunks with embeddings.
 func (s *SQLiteStore) ChunkStats() (total int, withEmbeddings int, err error) {
 	err = s.db.QueryRow("SELECT COUNT(*) FROM chunks").Scan(&total)

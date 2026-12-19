@@ -64,11 +64,12 @@ When memory content is injected into agent sessions (via the `session-start` hoo
 
 ### Dependencies
 
-agent-memory compiles to a single static binary with no runtime dependencies:
+agent-memory is a single binary. Keyword search needs nothing else; local embeddings download the ONNX Runtime library and the model when you enable them:
 
 | Dependency | Purpose | Security Notes |
 |-----------|---------|----------------|
-| `modernc.org/sqlite` | Pure-Go SQLite | No CGO, no shared libraries |
+| `modernc.org/sqlite` | Pure-Go SQLite | No shared libraries |
+| `github.com/yalue/onnxruntime_go` | Local embeddings | Uses CGO; loads the ONNX Runtime library only when local embeddings are on |
 | `github.com/spf13/cobra` | CLI framework | Well-audited, widely used |
 | `github.com/segmentio/ksuid` | Unique IDs | No crypto dependency |
 

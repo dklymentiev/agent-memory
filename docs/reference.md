@@ -53,7 +53,8 @@ internal/tagger
 
 | Module | Purpose |
 |--------|---------|
-| `modernc.org/sqlite` | Pure-Go SQLite with FTS5 (no CGO) |
+| `modernc.org/sqlite` | Pure-Go SQLite with FTS5 |
+| `github.com/yalue/onnxruntime_go` | Local embeddings through ONNX Runtime (needs CGO to build) |
 | `github.com/spf13/cobra` | CLI framework |
 | `github.com/segmentio/ksuid` | K-Sortable Globally Unique IDs |
 

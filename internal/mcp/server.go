@@ -411,14 +411,10 @@ func (s *Server) toolAdd(args json.RawMessage) (any, error) {
 		}
 	}
 
-	// Chunking: if content is long enough, split and store chunks
-	if len(p.Content) > 800 {
-		chunks := chunker.Chunk(p.Content, chunker.DefaultTargetSize, chunker.DefaultOverlap, chunker.DefaultMinSize)
-		if len(chunks) > 1 {
-			if err := s.store.AddChunks(doc.ID, chunks); err != nil {
-				fmt.Fprintf(os.Stderr, "agent-memory: add chunks: %v\n", err)
-			}
-		}
+	// Embeddings live on chunks, so a short document needs one too (Chunk returns it whole).
+	chunks := chunker.Chunk(p.Content, chunker.DefaultTargetSize, chunker.DefaultOverlap, chunker.DefaultMinSize)
+	if err := s.store.AddChunks(doc.ID, chunks); err != nil {
+		fmt.Fprintf(os.Stderr, "agent-memory: add chunks: %v\n", err)
 	}
 
 	// Embed new chunks if embeddings are enabled
@@ -702,15 +698,13 @@ func (s *Server) toolUpdate(args json.RawMessage) (any, error) {
 		return nil, err
 	}
 
-	// Re-chunk if content was updated and is long enough
-	if p.Content != "" && len(p.Content) > 800 {
+	// Replace the chunks, or semantic search keeps matching the old text
+	if p.Content != "" {
 		chunks := chunker.Chunk(p.Content, chunker.DefaultTargetSize, chunker.DefaultOverlap, chunker.DefaultMinSize)
-		if len(chunks) > 1 {
-			if err := s.store.AddChunks(doc.ID, chunks); err != nil {
-				fmt.Fprintf(os.Stderr, "agent-memory: add chunks: %v\n", err)
-			}
-			s.embedChunksForDoc(doc.ID)
+		if err := s.store.AddChunks(doc.ID, chunks); err != nil {
+			fmt.Fprintf(os.Stderr, "agent-memory: add chunks: %v\n", err)
 		}
+		s.embedChunksForDoc(doc.ID)
 	}
 
 	return map[string]string{"id": doc.ID, "status": "updated"}, nil

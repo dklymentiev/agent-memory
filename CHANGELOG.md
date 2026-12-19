@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.2.2] - 2026-12-18
+
+0.2.1 was never tagged, so this release also carries its search fixes.
+
+### Added
+- Ready-made programs for Linux (amd64, arm64), macOS (amd64, arm64) and Windows (amd64), with
+  SHA-256 checksums. The 0.2.0 release had none, because its build failed.
+- `--version` flag. `go install ...@vX.Y.Z` builds now report their version instead of `dev`.
+- Local embeddings on Linux arm64.
+
+### Fixed
+- Semantic search did not see memories of 800 characters or less, because only longer texts
+  were embedded. Now every memory is. Run `agent-memory embeddings run` once to add the
+  memories you already have.
+- An updated memory was searched by its old text. Its embeddings are now replaced.
+- `embeddings run` stopped after 100 chunks. It now processes all of them.
+- The docs now say that building from source needs a C compiler. Without one the build fails,
+  because local embeddings use the ONNX Runtime C API.
+
+### Changed
+- Every program is built on its own system, and CI runs each one, local embeddings included.
+- Removed `agent-memory.exe` from the repository and the unused GoReleaser config.
+
 ## [0.2.1] - 2026-07-20
 
 ### Fixed

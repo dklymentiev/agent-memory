@@ -1,60 +1,65 @@
+# Release: runs on a version tag (v0.2.2). Local embeddings need cgo, so each program is built
+# on its own system instead of being cross-compiled from one machine.
 name: Release
 
 on:
   push:
-    tags:
-      - 'v*'
+    tags: ["v*"]
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  release:
-    runs-on: ubuntu-latest
+  build:
+    strategy:
+      matrix:
+        include:
+          # The oldest Ubuntu runner, so the program also starts on older Linux systems.
+          - { os: ubuntu-22.04, arch: amd64, file: agent-memory-linux-amd64 }
+          - { os: ubuntu-22.04-arm, arch: arm64, file: agent-memory-linux-arm64 }
+          - { os: macos-latest, arch: arm64, file: agent-memory-darwin-arm64 }
+          # Apple's compiler builds for Intel too, and Rosetta runs the result.
+          - { os: macos-latest, arch: amd64, file: agent-memory-darwin-amd64 }
+          - { os: windows-latest, arch: amd64, file: agent-memory-windows-amd64.exe }
+    runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
         with:
-          fetch-depth: 0
-
-      - uses: actions/setup-go@v5
-        with:
-          go-version: '1.23'
-
-      - name: Get version from tag
-        id: version
-        run: echo "VERSION=${GITHUB_REF_NAME#v}" >> $GITHUB_OUTPUT
-
-      - name: Build binaries
+          go-version-file: go.mod
+      - run: go test ./internal/... -count=1
+      - name: Build and run
+        shell: bash
         env:
-          VERSION: ${{ steps.version.outputs.VERSION }}
-          LDFLAGS: "-s -w -X github.com/dklymentiev/agent-memory/cmd.Version=${{ steps.version.outputs.VERSION }}"
+          GOARCH: ${{ matrix.arch }}
+          CGO_ENABLED: "1"
         run: |
-          mkdir -p dist
-
-          # Linux amd64
-          GOOS=linux GOARCH=amd64 go build -ldflags "$LDFLAGS" -o dist/agent-memory-linux-amd64 .
-
-          # Linux arm64
-          GOOS=linux GOARCH=arm64 go build -ldflags "$LDFLAGS" -o dist/agent-memory-linux-arm64 .
-
-          # macOS amd64
-          GOOS=darwin GOARCH=amd64 go build -ldflags "$LDFLAGS" -o dist/agent-memory-darwin-amd64 .
-
-          # macOS arm64 (Apple Silicon)
-          GOOS=darwin GOARCH=arm64 go build -ldflags "$LDFLAGS" -o dist/agent-memory-darwin-arm64 .
-
-          # Windows amd64
-          GOOS=windows GOARCH=amd64 go build -ldflags "$LDFLAGS" -o dist/agent-memory-windows-amd64.exe .
-
-      - name: Generate checksums
-        run: |
-          cd dist
-          sha256sum * > checksums.txt
-
-      - name: Create release
-        uses: softprops/action-gh-release@v2
+          go build -ldflags "-s -w -X github.com/dklymentiev/agent-memory/cmd.Version=${GITHUB_REF_NAME#v}" -o "dist/${{ matrix.file }}" .
+          bash scripts/smoke.sh "dist/${{ matrix.file }}"
+          "./dist/${{ matrix.file }}" --version | grep -F "agent-memory ${GITHUB_REF_NAME#v}"
+      - uses: actions/upload-artifact@v4
         with:
-          generate_release_notes: true
-          files: |
-            dist/agent-memory-*
-            dist/checksums.txt
+          name: ${{ matrix.file }}
+          path: dist/${{ matrix.file }}
+          if-no-files-found: error
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Create the release with the CHANGELOG section as its text
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          awk -v h="## [$v]" 'index($0, h) == 1 {on=1; next} /^## \[/ {on=0} on' CHANGELOG.md > notes.md
+          grep -q . notes.md
+          (cd dist && sha256sum * > checksums.txt)
+          gh release create "$GITHUB_REF_NAME" dist/* --title "$GITHUB_REF_NAME" --notes-file notes.md --verify-tag

@@ -6,9 +6,9 @@ and anyone who wants to understand how the code is organized.
 ## Design Principles
 
 1. **Single binary, single file** -- no Docker, no external database, no runtime dependencies.
-   The entire system compiles to one static Go binary; all data lives in one SQLite file.
+   The entire system compiles to one Go binary; all data lives in one SQLite file.
 
-2. **Works without configuration** -- `go install` and start using immediately. Semantic search
+2. **Works without configuration** -- download the binary and start using it immediately. Semantic search
    is opt-in; everything else works out of the box with FTS5.
 
 3. **Security by default** -- file permissions restricted, sensitive data scrubbed automatically,

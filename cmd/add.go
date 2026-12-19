@@ -75,14 +75,10 @@ func runAdd(cmd *cobra.Command, args []string) error {
 		}
 	}
 
-	// Chunking: if content is long enough, split and store chunks
-	if len(content) > 800 {
-		chunks := chunker.Chunk(content, chunker.DefaultTargetSize, chunker.DefaultOverlap, chunker.DefaultMinSize)
-		if len(chunks) > 1 {
-			if err := s.AddChunks(doc.ID, chunks); err != nil {
-				fmt.Fprintf(os.Stderr, "agent-memory: add chunks: %v\n", err)
-			}
-		}
+	// Embeddings live on chunks, so a short document needs one too (Chunk returns it whole).
+	chunks := chunker.Chunk(content, chunker.DefaultTargetSize, chunker.DefaultOverlap, chunker.DefaultMinSize)
+	if err := s.AddChunks(doc.ID, chunks); err != nil {
+		fmt.Fprintf(os.Stderr, "agent-memory: add chunks: %v\n", err)
 	}
 
 	// Embed chunks if embeddings are enabled

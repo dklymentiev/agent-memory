@@ -3,6 +3,8 @@ package cmd
 import (
 	"fmt"
 	"os"
+	"runtime/debug"
+	"strings"
 
 	"github.com/spf13/cobra"
 	"github.com/dklymentiev/agent-memory/internal/config"
@@ -24,6 +26,15 @@ var rootCmd = &cobra.Command{
 }
 
 func Execute() {
+	// Release builds set Version through ldflags. `go install module@vX.Y.Z` does not,
+	// but Go records the module version in the binary.
+	if Version == "dev" {
+		if info, ok := debug.ReadBuildInfo(); ok && strings.HasPrefix(info.Main.Version, "v") {
+			Version = strings.TrimPrefix(info.Main.Version, "v")
+		}
+	}
+	rootCmd.Version = Version
+	rootCmd.SetVersionTemplate("agent-memory {{.Version}}\n")
 	if err := rootCmd.Execute(); err != nil {
 		os.Exit(1)
 	}
